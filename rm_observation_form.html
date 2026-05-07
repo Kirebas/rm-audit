@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>RM Field Audit · Salmon</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0F0F0E;--surface:#1A1917;--surface2:#222120;
+  --border:#2E2C2A;--border2:#383533;
+  --ink:#F0EDE8;--ink2:#A09890;--ink3:#555250;
+  --salmon:#E8604A;--salmon-dim:rgba(232,96,74,0.13);
+  --green:#3DBA8A;--green-dim:rgba(61,186,138,0.11);
+  --amber:#F0A830;--amber-dim:rgba(240,168,48,0.11);
+  --blue:#5B9CF6;--blue-dim:rgba(91,156,246,0.11);
+  --purple:#A78BFA;--purple-dim:rgba(167,139,250,0.11);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;padding-bottom:80px;}
+
+.hdr{background:var(--surface);border-bottom:1px solid var(--border);padding:16px 18px 13px;position:sticky;top:0;z-index:100;}
+.hdr-row{display:flex;justify-content:space-between;align-items:center;}
+.hdr h1{font-family:'Syne',sans-serif;font-size:16px;font-weight:700;letter-spacing:-0.2px;}
+.hdr-sub{font-size:10px;color:var(--ink3);margin-top:2px;letter-spacing:0.05em;text-transform:uppercase;}
+.prog-pill{background:var(--surface2);border:1px solid var(--border2);border-radius:20px;padding:4px 11px;font-size:11px;font-weight:500;color:var(--ink2);white-space:nowrap;font-family:'Syne',sans-serif;}
+.bar-track{margin-top:11px;height:2px;background:var(--border);border-radius:2px;}
+.bar-fill{height:100%;border-radius:2px;background:var(--salmon);transition:width 0.4s ease;width:0%;}
+
+.fg{display:flex;flex-direction:column;gap:5px;}
+.fl{font-size:10px;color:var(--ink3);letter-spacing:0.08em;text-transform:uppercase;font-weight:500;}
+input[type=text],input[type=date],input[type=number],textarea{
+  background:var(--surface2);border:1px solid var(--border2);border-radius:8px;
+  padding:9px 12px;font-size:13px;font-family:'Inter',sans-serif;
+  color:var(--ink);outline:none;width:100%;transition:border-color 0.15s;-webkit-appearance:none;
+}
+input:focus,textarea:focus{border-color:var(--ink3);}
+input::placeholder,textarea::placeholder{color:var(--ink3);}
+textarea{min-height:95px;resize:none;line-height:1.6;}
+textarea.tall{min-height:115px;}
+
+.meta{margin:14px 18px 0;background:var(--surface);border:1px solid var(--border2);border-radius:14px;padding:15px;}
+.meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+
+.part-header{margin:24px 18px 0;display:flex;align-items:flex-start;gap:12px;}
+.part-icon{width:40px;height:40px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:19px;flex-shrink:0;}
+.pi-field{background:var(--amber-dim);border:1px solid rgba(240,168,48,0.2);}
+.pi-debrief{background:var(--blue-dim);border:1px solid rgba(91,156,246,0.18);}
+.part-meta h2{font-family:'Syne',sans-serif;font-size:15px;font-weight:800;letter-spacing:-0.2px;}
+.part-meta p{font-size:11px;color:var(--ink2);margin-top:3px;line-height:1.45;}
+.part-tag{display:inline-block;font-size:10px;font-weight:600;padding:2px 9px;border-radius:20px;margin-top:5px;letter-spacing:0.03em;}
+.pt-field{background:var(--amber-dim);color:var(--amber);}
+.pt-debrief{background:var(--blue-dim);color:var(--blue);}
+
+.block-label{margin:16px 18px 0;display:flex;align-items:center;gap:8px;}
+.block-pill{font-size:10px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;padding:3px 10px;border-radius:20px;white-space:nowrap;}
+.bp-general{background:rgba(255,255,255,0.06);color:var(--ink2);}
+.bp-ops{background:var(--green-dim);color:var(--green);}
+.bp-sales{background:var(--salmon-dim);color:var(--salmon);}
+.bp-crm{background:var(--amber-dim);color:var(--amber);}
+.bp-tools{background:var(--purple-dim);color:var(--purple);}
+.block-line{flex:1;height:1px;background:var(--border);}
+
+.section{margin:8px 18px 0;background:var(--surface);border:1px solid var(--border2);border-radius:14px;overflow:hidden;}
+
+.question{padding:13px 15px;border-top:1px solid var(--border);}
+.question:first-child{border-top:none;}
+.q-label{font-size:13px;line-height:1.5;margin-bottom:9px;color:var(--ink);}
+.q-hint{font-size:11px;color:var(--ink3);margin-top:-5px;margin-bottom:9px;line-height:1.4;}
+
+.num-2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.num-box input{text-align:center;font-size:22px;font-family:'Syne',sans-serif;font-weight:700;padding:11px 6px;}
+
+.check-group{display:flex;flex-direction:column;gap:5px;}
+.check-opt{display:flex;align-items:flex-start;gap:10px;padding:9px 12px;border-radius:8px;cursor:pointer;border:1px solid var(--border2);background:var(--surface2);font-size:13px;line-height:1.4;transition:all 0.13s;user-select:none;}
+.check-opt.on{background:var(--green-dim);border-color:rgba(61,186,138,0.35);}
+.cbox{width:17px;height:17px;border-radius:4px;flex-shrink:0;margin-top:1px;border:1.5px solid var(--border2);display:flex;align-items:center;justify-content:center;transition:all 0.13s;}
+.check-opt.on .cbox{background:var(--green);border-color:var(--green);}
+.ctick{display:none;}
+.check-opt.on .ctick{display:block;}
+
+.radio-group{display:flex;flex-direction:column;gap:5px;}
+.radio-opt{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;cursor:pointer;border:1px solid var(--border2);background:var(--surface2);font-size:13px;line-height:1.4;transition:all 0.13s;user-select:none;}
+.radio-opt.on{background:var(--salmon-dim);border-color:rgba(232,96,74,0.35);}
+.rdot{width:15px;height:15px;border-radius:50%;flex-shrink:0;border:1.5px solid var(--border2);transition:all 0.13s;}
+.radio-opt.on .rdot{border-color:var(--salmon);background:var(--salmon);}
+
+.other-wrap{margin-top:6px;}
+.other-wrap input{font-size:12px;padding:8px 11px;color:var(--ink2);}
+
+.open-q{margin:8px 18px 0;background:var(--surface);border:1px solid var(--border2);border-radius:14px;padding:15px;}
+.oq-eyebrow{font-size:10px;color:var(--ink3);font-family:'Syne',sans-serif;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;margin-bottom:6px;}
+.oq-label{font-size:14px;font-weight:500;line-height:1.45;margin-bottom:5px;}
+.oq-hint{font-size:11px;color:var(--ink3);margin-bottom:10px;line-height:1.4;}
+
+.submit-wrap{padding:22px 18px 0;}
+.btn-submit{width:100%;background:var(--salmon);color:#fff;border:none;border-radius:12px;padding:15px;font-family:'Syne',sans-serif;font-size:15px;font-weight:700;cursor:pointer;transition:opacity 0.15s;}
+.btn-submit:active{opacity:0.8;}
+
+.done{display:none;text-align:center;margin:20px 18px;background:var(--surface);border:1px solid var(--border2);border-radius:16px;padding:52px 24px;}
+.done .ico{font-size:46px;margin-bottom:16px;}
+.done h2{font-family:'Syne',sans-serif;font-size:19px;font-weight:800;margin-bottom:8px;}
+.done p{font-size:13px;color:var(--ink2);line-height:1.6;}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="hdr-row">
+    <div><h1>RM Field Audit</h1><div class="hdr-sub">Salmon · Deposit Team · 2026</div></div>
+    <div class="prog-pill" id="pill">0%</div>
+  </div>
+  <div class="bar-track"><div class="bar-fill" id="bar"></div></div>
+</div>
+
+<div id="main">
+
+<!-- META -->
+<div class="meta">
+  <div class="meta-grid">
+    <div class="fg"><div class="fl">Your name</div><input type="text" id="f-name" placeholder="Your name" oninput="prog()"></div>
+    <div class="fg"><div class="fl">Date</div><input type="date" id="f-date" oninput="prog()"></div>
+  </div>
+  <div class="fg" style="margin-top:10px"><div class="fl">RM observed</div><input type="text" id="f-rm" placeholder="RM's full name" oninput="prog()"></div>
+</div>
+
+<!-- ═══════════════════════════
+     PART 1 — IN THE FIELD
+═══════════════════════════ -->
+<div class="part-header">
+  <div class="part-icon pi-field">📍</div>
+  <div class="part-meta">
+    <h2>Part 1 — In the Field</h2>
+    <p>Quick ticks between meetings — 2–3 min per stop</p>
+    <span class="part-tag pt-field">fill in real time</span>
+  </div>
+</div>
+
+<!-- GENERAL -->
+<div class="block-label"><div class="block-pill bp-general">General</div><div class="block-line"></div></div>
+<div class="section">
+  <div class="question">
+    <div class="q-label">How many meetings did <em>you</em> attend vs how many did the RM have in total today?</div>
+    <div class="num-2">
+      <div class="fg num-box"><div class="fl">You attended</div><input type="number" id="f-obs-att" min="0" max="20" placeholder="3" oninput="prog()"></div>
+      <div class="fg num-box"><div class="fl">RM total today</div><input type="number" id="f-rm-total" min="0" max="20" placeholder="6" oninput="prog()"></div>
+    </div>
+  </div>
+  <div class="question">
+    <div class="q-label">Of the meetings you observed, how many were with…</div>
+    <div class="num-2">
+      <div class="fg num-box"><div class="fl">New clients</div><input type="number" id="f-new" min="0" max="20" placeholder="1" oninput="prog()"></div>
+      <div class="fg num-box"><div class="fl">Existing clients</div><input type="number" id="f-exist" min="0" max="20" placeholder="2" oninput="prog()"></div>
+    </div>
+  </div>
+</div>
+
+<!-- OPERATIONS -->
+<div class="block-label"><div class="block-pill bp-ops">Operations</div><div class="block-line"></div></div>
+<div class="section">
+  <div class="question">
+    <div class="q-label">Did the RM visit a branch today? If yes, what for? (select all)</div>
+    <div class="check-group">
+      <div class="check-opt" onclick="chk(this)"><div class="cbox"><svg class="ctick" width="10" height="7" viewBox="0 0 10 7"><path d="M1 3.5L3.5 6L9 1" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>To open or process a deposit / account for a client</div>
+      <div class="check-opt" onclick="chk(this)"><div class="cbox"><svg class="ctick" width="10" height="7" viewBox="0 0 10 7"><path d="M1 3.5L3.5 6L9 1" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>To submit or collect documents for a client</div>
+      <div class="check-opt" onclick="chk(this)"><div class="cbox"><svg class="ctick" width="10" height="7" viewBox="0 0 10 7"><path d="M1 3.5L3.5 6L9 1" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>To pick up checkbooks for clients</div>
+      <div class="check-opt" onclick="chk(this)"><div class="cbox"><svg class="ctick" width="10" height="7" viewBox="0 0 10 7"><path d="M1 3.5L3.5 6L9 1" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>To pick up blank deposit / account opening forms</div>
+      <div class="check-opt" onclick="chk(this)"><div class="cbox"><svg class="ctick" width="10" height="7" viewBox="0 0 10 7"><path d="M1 3.5L3.5 6L9 1" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>Internal / operational reason (not client-related)</div>
+      <div class="check-opt" onclick="chk(this)"><div class="cbox"><svg class="ctick" width="10" height="7" viewBox="0 0 10 7"><path d="M1 3.5L3.5 6L9 1" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>No branch visit today</div>
+    </div>
+    <div class="other-wrap"><input type="text" placeholder="Other reason or notes..." oninput="prog()"></div>
+  </div>
+
+  <div class="question">
+    <div class="q-label">How was the RM's route structured today?</div>
+    <div class="radio-group" id="rg-route">
+      <div class="radio-opt" onclick="pick(this,'rg-route')"><div class="rdot"></div>Geographically optimized — efficient, minimal backtracking</div>
+      <div class="radio-opt" onclick="pick(this,'rg-route')"><div class="rdot"></div>Partially structured — some unnecessary backtracking</div>
+      <div class="radio-opt" onclick="pick(this,'rg-route')"><div class="rdot"></div>Unstructured — visits ordered by client availability, not geography</div>
+      <div class="radio-opt" onclick="pick(this,'rg-route')"><div class="rdot"></div>Route was interrupted by an unplanned branch or office stop</div>
+    </div>
+    <div class="other-wrap"><input type="text" placeholder="Comments..." oninput="prog()"></div>
+  </div>
+</div>
+
+<!-- SELLING PROCESS -->
+<div class="block-label"><div class="block-pill bp-sales">Selling Process</div><div class="block-line"></div></div>
+<div class="section">
+  <div class="question">
+    <div class="q-label">What actually happened in the meetings you observed? (select all)</div>
+    <div class="check-group">
+      <div class="check-opt" onclick="chk(this)"><div class="cbox"><svg class="ctick" width="10" height="7" viewBox="0 0 10 7"><path d="M1 3.5L3.5 6L9 1" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>RM pitched a deposit product</div>
+      <div class="check-opt" onclick="chk(this)"><div class="cbox"><svg class="ctick" width="10" height="7" viewBox="0 0 10 7"><path d="M1 3.5L3.5 6L9 1" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>RM handled a service request or complaint</div>
+      <div class="check-opt" onclick="chk(this)"><div class="cbox"><svg class="ctick" width="10" height="7" viewBox="0 0 10 7"><path d="M1 3.5L3.5 6L9 1" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>RM filled in a paper form with the client on-site</div>
+      <div class="check-opt" onclick="chk(this)"><div class="cbox"><svg class="ctick" width="10" height="7" viewBox="0 0 10 7"><path d="M1 3.5L3.5 6L9 1" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>RM delivered a checkbook or documents to the client</div>
+      <div class="check-opt" onclick="chk(this)"><div class="cbox"><svg class="ctick" width="10" height="7" viewBox="0 0 10 7"><path d="M1 3.5L3.5 6L9 1" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>RM guided the client through the Salmon mobile app</div>
+      <div class="check-opt" onclick="chk(this)"><div class="cbox"><svg class="ctick" width="10" height="7" viewBox="0 0 10 7"><path d="M1 3.5L3.5 6L9 1" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>Relationship / social visit — no specific agenda</div>
+    </div>
+    <div class="other-wrap"><input type="text" placeholder="Other or details..." oninput="prog()"></div>
+  </div>
+
+  <div class="question">
+    <div class="q-label">How did the RM present the deposit rate? (select all used)</div>
+    <div class="q-hint">RM may have used more than one approach in the same conversation</div>
+    <div class="check-group">
+      <div class="check-opt" onclick="chk(this)"><div class="cbox"><svg class="ctick" width="10" height="7" viewBox="0 0 10 7"><path d="M1 3.5L3.5 6L9 1" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>Named the % rate — e.g. "Our rate is 8% per annum"</div>
+      <div class="check-opt" onclick="chk(this)"><div class="cbox"><svg class="ctick" width="10" height="7" viewBox="0 0 10 7"><path d="M1 3.5L3.5 6L9 1" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>Compared to competitors — e.g. "Banks give 4%, we give 8%"</div>
+      <div class="check-opt" onclick="chk(this)"><div class="cbox"><svg class="ctick" width="10" height="7" viewBox="0 0 10 7"><path d="M1 3.5L3.5 6L9 1" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>Framed as peso earned — e.g. "₱100k earns ₱8k in a year"</div>
+      <div class="check-opt" onclick="chk(this)"><div class="cbox"><svg class="ctick" width="10" height="7" viewBox="0 0 10 7"><path d="M1 3.5L3.5 6L9 1" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>Framed as monthly income — e.g. "That's ₱667 every month"</div>
+      <div class="check-opt" onclick="chk(this)"><div class="cbox"><svg class="ctick" width="10" height="7" viewBox="0 0 10 7"><path d="M1 3.5L3.5 6L9 1" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>No rate presented — no pitch observed</div>
+    </div>
+    <div class="other-wrap"><input type="text" placeholder="Other framing used..." oninput="prog()"></div>
+  </div>
+
+  <div class="question">
+    <div class="q-label">How did the RM handle "I'll think about it" / "not now"?</div>
+    <div class="radio-group" id="rg-obj">
+      <div class="radio-opt" onclick="pick(this,'rg-obj')"><div class="rdot"></div>Pushed back — gave a reason to act now</div>
+      <div class="radio-opt" onclick="pick(this,'rg-obj')"><div class="rdot"></div>Set a specific follow-up date</div>
+      <div class="radio-opt" onclick="pick(this,'rg-obj')"><div class="rdot"></div>Accepted without any follow-up</div>
+      <div class="radio-opt" onclick="pick(this,'rg-obj')"><div class="rdot"></div>No objection situation observed today</div>
+    </div>
+    <div class="other-wrap"><input type="text" placeholder="Comments..." oninput="prog()"></div>
+  </div>
+
+  <div class="question">
+    <div class="q-label">What materials did the RM use during the pitch? (select all)</div>
+    <div class="check-group">
+      <div class="check-opt" onclick="chk(this)"><div class="cbox"><svg class="ctick" width="10" height="7" viewBox="0 0 10 7"><path d="M1 3.5L3.5 6L9 1" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>Salmon mobile app</div>
+      <div class="check-opt" onclick="chk(this)"><div class="cbox"><svg class="ctick" width="10" height="7" viewBox="0 0 10 7"><path d="M1 3.5L3.5 6L9 1" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>Printed brochure or rate sheet</div>
+      <div class="check-opt" onclick="chk(this)"><div class="cbox"><svg class="ctick" width="10" height="7" viewBox="0 0 10 7"><path d="M1 3.5L3.5 6L9 1" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>Presentation on laptop or tablet</div>
+      <div class="check-opt" onclick="chk(this)"><div class="cbox"><svg class="ctick" width="10" height="7" viewBox="0 0 10 7"><path d="M1 3.5L3.5 6L9 1" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>Verbal only — no materials</div>
+      <div class="check-opt" onclick="chk(this)"><div class="cbox"><svg class="ctick" width="10" height="7" viewBox="0 0 10 7"><path d="M1 3.5L3.5 6L9 1" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>No pitch at all</div>
+    </div>
+    <div class="other-wrap"><input type="text" placeholder="Other..." oninput="prog()"></div>
+  </div>
+</div>
+
+<!-- CREATIO -->
+<div class="block-label"><div class="block-pill bp-crm">Creatio</div><div class="block-line"></div></div>
+<div class="section">
+  <div class="question">
+    <div class="q-label">When did the RM open Creatio today? (select all)</div>
+    <div class="check-group">
+      <div class="check-opt" onclick="chk(this)"><div class="cbox"><svg class="ctick" width="10" height="7" viewBox="0 0 10 7"><path d="M1 3.5L3.5 6L9 1" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>Morning — to plan the day or check tasks</div>
+      <div class="check-opt" onclick="chk(this)"><div class="cbox"><svg class="ctick" width="10" height="7" viewBox="0 0 10 7"><path d="M1 3.5L3.5 6L9 1" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>Before a meeting — to review client info</div>
+      <div class="check-opt" onclick="chk(this)"><div class="cbox"><svg class="ctick" width="10" height="7" viewBox="0 0 10 7"><path d="M1 3.5L3.5 6L9 1" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>During a meeting — logging in real time</div>
+      <div class="check-opt" onclick="chk(this)"><div class="cbox"><svg class="ctick" width="10" height="7" viewBox="0 0 10 7"><path d="M1 3.5L3.5 6L9 1" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>Right after a meeting — in the car</div>
+      <div class="check-opt" onclick="chk(this)"><div class="cbox"><svg class="ctick" width="10" height="7" viewBox="0 0 10 7"><path d="M1 3.5L3.5 6L9 1" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>End of day — batch update only</div>
+      <div class="check-opt" onclick="chk(this)"><div class="cbox"><svg class="ctick" width="10" height="7" viewBox="0 0 10 7"><path d="M1 3.5L3.5 6L9 1" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>Did not open Creatio at all</div>
+    </div>
+    <div class="other-wrap"><input type="text" placeholder="Other or comments..." oninput="prog()"></div>
+  </div>
+
+  <div class="question">
+    <div class="q-label">What did the RM actually do in Creatio? (select all observed)</div>
+    <div class="check-group">
+      <div class="check-opt" onclick="chk(this)"><div class="cbox"><svg class="ctick" width="10" height="7" viewBox="0 0 10 7"><path d="M1 3.5L3.5 6L9 1" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>Created a new lead</div>
+      <div class="check-opt" onclick="chk(this)"><div class="cbox"><svg class="ctick" width="10" height="7" viewBox="0 0 10 7"><path d="M1 3.5L3.5 6L9 1" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>Looked up client info or history</div>
+      <div class="check-opt" onclick="chk(this)"><div class="cbox"><svg class="ctick" width="10" height="7" viewBox="0 0 10 7"><path d="M1 3.5L3.5 6L9 1" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>Added a note or meeting summary</div>
+      <div class="check-opt" onclick="chk(this)"><div class="cbox"><svg class="ctick" width="10" height="7" viewBox="0 0 10 7"><path d="M1 3.5L3.5 6L9 1" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>Updated information — moved stage or changed fields</div>
+      <div class="check-opt" onclick="chk(this)"><div class="cbox"><svg class="ctick" width="10" height="7" viewBox="0 0 10 7"><path d="M1 3.5L3.5 6L9 1" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>Created a follow-up task or activity</div>
+    </div>
+    <div class="other-wrap"><input type="text" placeholder="Other actions or comments..." oninput="prog()"></div>
+  </div>
+
+  <div class="question">
+    <div class="q-label">What device was Creatio used on?</div>
+    <div class="radio-group" id="rg-crm-device">
+      <div class="radio-opt" onclick="pick(this,'rg-crm-device')"><div class="rdot"></div>Mobile (phone)</div>
+      <div class="radio-opt" onclick="pick(this,'rg-crm-device')"><div class="rdot"></div>Laptop</div>
+      <div class="radio-opt" onclick="pick(this,'rg-crm-device')"><div class="rdot"></div>Tablet</div>
+      <div class="radio-opt" onclick="pick(this,'rg-crm-device')"><div class="rdot"></div>Both mobile and laptop / tablet</div>
+      <div class="radio-opt" onclick="pick(this,'rg-crm-device')"><div class="rdot"></div>Not used at all</div>
+    </div>
+  </div>
+</div>
+
+<!-- TOOLS -->
+<div class="block-label"><div class="block-pill bp-tools">Tools</div><div class="block-line"></div></div>
+<div class="section">
+  <div class="question">
+    <div class="q-label">Where does the RM actually keep client information? (select all observed)</div>
+    <div class="check-group">
+      <div class="check-opt" onclick="chk(this)"><div class="cbox"><svg class="ctick" width="10" height="7" viewBox="0 0 10 7"><path d="M1 3.5L3.5 6L9 1" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>Creatio — uses it as primary source</div>
+      <div class="check-opt" onclick="chk(this)"><div class="cbox"><svg class="ctick" width="10" height="7" viewBox="0 0 10 7"><path d="M1 3.5L3.5 6L9 1" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>Phone contacts or notes app</div>
+      <div class="check-opt" onclick="chk(this)"><div class="cbox"><svg class="ctick" width="10" height="7" viewBox="0 0 10 7"><path d="M1 3.5L3.5 6L9 1" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>Excel or Google Sheets</div>
+      <div class="check-opt" onclick="chk(this)"><div class="cbox"><svg class="ctick" width="10" height="7" viewBox="0 0 10 7"><path d="M1 3.5L3.5 6L9 1" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>Messenger chat history (Viber / WhatsApp / etc.)</div>
+      <div class="check-opt" onclick="chk(this)"><div class="cbox"><svg class="ctick" width="10" height="7" viewBox="0 0 10 7"><path d="M1 3.5L3.5 6L9 1" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>Physical notebook or printed list</div>
+      <div class="check-opt" onclick="chk(this)"><div class="cbox"><svg class="ctick" width="10" height="7" viewBox="0 0 10 7"><path d="M1 3.5L3.5 6L9 1" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>Memory — no system</div>
+    </div>
+    <div class="other-wrap"><input type="text" placeholder="Other..." oninput="prog()"></div>
+  </div>
+
+  <div class="question">
+    <div class="q-label">Does the RM use any task tracker outside of Creatio?</div>
+    <div class="radio-group" id="rg-tasks">
+      <div class="radio-opt" onclick="pick(this,'rg-tasks')"><div class="rdot"></div>No — Creatio only</div>
+      <div class="radio-opt" onclick="pick(this,'rg-tasks')"><div class="rdot"></div>Yes — phone calendar or reminders</div>
+      <div class="radio-opt" onclick="pick(this,'rg-tasks')"><div class="rdot"></div>Yes — notebook or printed list</div>
+      <div class="radio-opt" onclick="pick(this,'rg-tasks')"><div class="rdot"></div>Yes — Excel or Google Sheets</div>
+      <div class="radio-opt" onclick="pick(this,'rg-tasks')"><div class="rdot"></div>No task tracking system at all</div>
+    </div>
+    <div class="other-wrap"><input type="text" placeholder="Other..." oninput="prog()"></div>
+  </div>
+
+  <div class="question">
+    <div class="q-label">How did the RM communicate with clients today? (select all)</div>
+    <div class="check-group">
+      <div class="check-opt" onclick="chk(this)"><div class="cbox"><svg class="ctick" width="10" height="7" viewBox="0 0 10 7"><path d="M1 3.5L3.5 6L9 1" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>Regular phone call</div>
+      <div class="check-opt" onclick="chk(this)"><div class="cbox"><svg class="ctick" width="10" height="7" viewBox="0 0 10 7"><path d="M1 3.5L3.5 6L9 1" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>Viber — message or call</div>
+      <div class="check-opt" onclick="chk(this)"><div class="cbox"><svg class="ctick" width="10" height="7" viewBox="0 0 10 7"><path d="M1 3.5L3.5 6L9 1" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>WhatsApp — message or call</div>
+      <div class="check-opt" onclick="chk(this)"><div class="cbox"><svg class="ctick" width="10" height="7" viewBox="0 0 10 7"><path d="M1 3.5L3.5 6L9 1" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>Facebook Messenger</div>
+      <div class="check-opt" onclick="chk(this)"><div class="cbox"><svg class="ctick" width="10" height="7" viewBox="0 0 10 7"><path d="M1 3.5L3.5 6L9 1" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>Video call (any platform)</div>
+      <div class="check-opt" onclick="chk(this)"><div class="cbox"><svg class="ctick" width="10" height="7" viewBox="0 0 10 7"><path d="M1 3.5L3.5 6L9 1" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>SMS / text</div>
+    </div>
+    <div class="other-wrap"><input type="text" placeholder="Other..." oninput="prog()"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════
+     PART 2 — EVENING DEBRIEF
+═══════════════════════════ -->
+<div class="part-header" style="margin-top:28px">
+  <div class="part-icon pi-debrief">🌙</div>
+  <div class="part-meta">
+    <h2>Part 2 — Evening Debrief</h2>
+    <p>Fill this after the day — these answers matter most</p>
+    <span class="part-tag pt-debrief">fill in the evening</span>
+  </div>
+</div>
+
+<div class="open-q">
+  <div class="oq-eyebrow">Q1 · Role</div>
+  <div class="oq-label">Was the RM a salesperson or a personal manager today?</div>
+  <div class="oq-hint">Describe what you actually saw — what share of time was selling vs servicing vs running errands</div>
+  <textarea id="t-role" placeholder="e.g. Out of 4 stops I joined, only 1 had any kind of pitch. The rest was delivering a checkbook, handling a complaint, and a social catch-up. RM has strong relationships but isn't converting them..." oninput="prog()"></textarea>
+</div>
+
+<div class="open-q">
+  <div class="oq-eyebrow">Q2 · Creatio</div>
+  <div class="oq-label">How is the RM really using Creatio — and what's falling through the cracks?</div>
+  <div class="oq-hint">Is it a real working tool or something they open to satisfy reporting? What client info never made it in?</div>
+  <textarea id="t-crm" placeholder="e.g. Opened Creatio twice — morning to check his list, end of day for 5 min. Most info lives in his phone. Mentioned a client is 'almost ready' but nothing was logged, no follow-up created..." oninput="prog()"></textarea>
+</div>
+
+<div class="open-q">
+  <div class="oq-eyebrow">Q3 · Product</div>
+  <div class="oq-label">Does the RM know the product well enough to sell it confidently?</div>
+  <div class="oq-hint">What questions came up that they couldn't answer? Did they use the app, brochures, or nothing at all?</div>
+  <textarea id="t-product" placeholder="e.g. Client asked about early withdrawal penalty — RM wasn't sure and said 'I'll check'. No materials shown. Pitch was verbal and vague on specifics..." oninput="prog()"></textarea>
+</div>
+
+<div class="open-q">
+  <div class="oq-eyebrow">Q4 · Blockers</div>
+  <div class="oq-label">What is stealing the most time away from actual selling?</div>
+  <div class="oq-hint">Be specific — what happened, how long it took, how often it seems to occur</div>
+  <textarea class="tall" id="t-blockers" placeholder="e.g. RM drove 45 min to branch just to pick up 3 blank forms. Seems to happen multiple times a week. Also: 2 out of 4 clients I joined were no-shows with no warning..." oninput="prog()"></textarea>
+</div>
+
+<div class="open-q">
+  <div class="oq-eyebrow">Q5 · Fix</div>
+  <div class="oq-label">If you could change one thing to make this RM 2x more effective, what would it be?</div>
+  <div class="oq-hint">Highest-leverage fix based on what you saw today — be as specific as possible</div>
+  <textarea id="t-fix" placeholder="e.g. Pre-qualify meetings so RM only visits clients who are ready to talk. Right now the calendar is full but most stops have no sales outcome..." oninput="prog()"></textarea>
+</div>
+
+<div class="open-q">
+  <div class="oq-eyebrow">Q6 · Surprise</div>
+  <div class="oq-label">What was the most unexpected thing you observed today?</div>
+  <div class="oq-hint">Anything — positive, negative, or just something you didn't expect</div>
+  <textarea id="t-surprise" placeholder="e.g. Clients genuinely love this RM — one offered him lunch. The trust is real. The problem is it's never converted into a sales conversation..." oninput="prog()"></textarea>
+</div>
+
+<div class="submit-wrap">
+  <button class="btn-submit" onclick="submit()">Submit observation →</button>
+</div>
+
+</div><!-- /main -->
+
+<div class="done" id="done">
+  <div class="ico">✅</div>
+  <h2>Submitted — thank you!</h2>
+  <p>Your observations are recorded.<br><br>Kirill will read all responses and consolidate findings into action items for the team.</p>
+</div>
+
+<script>
+  document.getElementById('f-date').valueAsDate = new Date();
+
+  function pick(el, gid){
+    document.querySelectorAll('#'+gid+' .radio-opt').forEach(o=>o.classList.remove('on'));
+    el.classList.add('on');
+    prog();
+  }
+  function chk(el){ el.classList.toggle('on'); prog(); }
+
+  function prog(){
+    const texts = document.querySelectorAll('input[type=text], input[type=number], textarea');
+    const radios = document.querySelectorAll('.radio-group');
+    let f=0, t=0;
+    texts.forEach(el=>{ t++; if(el.value.trim().length>1) f++; });
+    t++; if(document.getElementById('f-date').value) f++;
+    radios.forEach(rg=>{ t++; if(rg.querySelector('.on')) f++; });
+    const pct = Math.min(100, Math.round(f/t*100));
+    document.getElementById('bar').style.width = pct+'%';
+    document.getElementById('pill').textContent = pct+'%';
+  }
+
+  async function submit(){
+    if(!document.getElementById('f-name').value.trim() || !document.getElementById('f-rm').value.trim()){
+      alert('Please fill in your name and the RM name before submitting.');
+      return;
+    }
+
+    function val(id){
+      const el = document.getElementById(id);
+      return el && el.value.trim() ? el.value.trim() : '-';
+    }
+    function getRadio(id){
+      const sel = document.querySelector('#'+id+' .radio-opt.on');
+      return sel ? sel.textContent.trim() : '-';
+    }
+    function getChecked(g){
+      const opts = g.querySelectorAll('.check-opt.on');
+      return opts.length ? Array.from(opts).map(function(o){return o.textContent.trim();}).join(' | ') : '-';
+    }
+
+    const cg = document.querySelectorAll('.check-group');
+
+    const btn = document.querySelector('.btn-submit');
+    btn.textContent = 'Sending...';
+    btn.style.opacity = '0.6';
+    btn.disabled = true;
+
+    try {
+      await fetch('https://script.google.com/macros/s/AKfycbyP4fYgWFkKLWiBBfzWXoaMZ0rzinceCigUxrY6dDma0Da89hqenCfx8DSpDHfowzsQ/exec', {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({
+          observer:          val('f-name'),
+          date:              val('f-date'),
+          rm_observed:       val('f-rm'),
+          obs_attended:      val('f-obs-att'),
+          rm_total:          val('f-rm-total'),
+          new_clients:       val('f-new'),
+          exist_clients:     val('f-exist'),
+          branch_visit:      getChecked(cg[0]),
+          route:             getRadio('rg-route'),
+          meetings_happened: getChecked(cg[1]),
+          rate_presentation: getChecked(cg[2]),
+          objection:         getRadio('rg-obj'),
+          pitch_materials:   getChecked(cg[3]),
+          crm_when:          getChecked(cg[4]),
+          crm_actions:       getChecked(cg[5]),
+          crm_device:        getRadio('rg-crm-device'),
+          client_info:       getChecked(cg[6]),
+          task_tracker:      getRadio('rg-tasks'),
+          comms:             getChecked(cg[7]),
+          q1_role:           val('t-role'),
+          q2_crm:            val('t-crm'),
+          q3_product:        val('t-product'),
+          q4_blockers:       val('t-blockers'),
+          q5_fix:            val('t-fix'),
+          q6_surprise:       val('t-surprise')
+        })
+      });
+    } catch(e){ /* fail silently */ }
+
+    document.getElementById('main').style.display='none';
+    document.getElementById('done').style.display='block';
+    document.getElementById('bar').style.width='100%';
+    document.getElementById('pill').textContent='100%';
+    window.scrollTo(0,0);
+  }
+
+  prog();
+</script>
+</body>
+</html>
